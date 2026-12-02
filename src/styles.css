@@ -2379,7 +2379,7 @@ label.ck input[type="checkbox"] {
   body.print-stay-confirm .modal.stay-confirm { box-shadow: none !important; max-height: none !important; overflow: visible !important; transform: none !important; }
   body.print-stay-confirm .stay-confirm-print.iss-print-src,
   body.print-stay-confirm .stay-confirm-print {
-    position: absolute; left: 0; top: 0; width: 100%; height: auto; color: #000; padding: 8mm 4mm;
+    position: static; width: 100%; height: auto; color: #000; padding: 8mm 4mm;
     opacity: 1 !important; overflow: visible !important; pointer-events: auto;
   }
   body.print-stay-confirm .noprint { display: none !important; }
@@ -2394,7 +2394,7 @@ label.ck input[type="checkbox"] {
   body.print-quote .mf.quote-foot { display: none !important; }
   body.print-quote .quote-print.iss-print-src,
   body.print-quote .quote-print {
-    position: absolute; left: 0; top: 0; width: 100%; height: auto; color: #000; padding: 8mm 4mm;
+    position: static; width: 100%; height: auto; color: #000; padding: 8mm 4mm;
     opacity: 1 !important; overflow: visible !important; pointer-events: auto;
   }
   body.print-quote .noprint { display: none !important; }
@@ -2407,7 +2407,7 @@ label.ck input[type="checkbox"] {
   body.print-invoice .modal.invoice-letter { box-shadow: none !important; max-height: none !important; overflow: visible !important; transform: none !important; width: 100% !important; max-width: none !important; }
   body.print-invoice .invoice-print.iss-print-src,
   body.print-invoice .invoice-print {
-    position: absolute; left: 0; top: 0; width: 100%; height: auto; color: #000; padding: 8mm 4mm;
+    position: static; width: 100%; height: auto; color: #000; padding: 8mm 4mm;
     opacity: 1 !important; overflow: visible !important; pointer-events: auto;
   }
   body.print-invoice .noprint { display: none !important; }
@@ -2419,7 +2419,7 @@ label.ck input[type="checkbox"] {
   body.print-damage .damage-print * { visibility: visible !important; }
   body.print-damage .damage-dim { position: static !important; background: none !important; backdrop-filter: none !important; }
   body.print-damage .modal.damage-letter { box-shadow: none !important; max-height: none !important; overflow: visible !important; transform: none !important; width: 100% !important; max-width: none !important; }
-  body.print-damage .damage-print { position: absolute; left: 0; top: 0; width: 100%; color: #000; padding: 8mm 4mm; }
+  body.print-damage .damage-print { position: static; width: 100%; color: #000; padding: 8mm 4mm; }
   body.print-damage .noprint { display: none !important; }
 
   /* 객실 배치도 A4 landscape (named page — other prints stay portrait) */
@@ -2440,6 +2440,51 @@ label.ck input[type="checkbox"] {
   body.print-floor-plan .floor-plan-print { position: absolute; left: 0; top: 0; width: 100%; color: #000; padding: 4mm; }
   body.print-floor-plan .noprint { display: none !important; }
   body.print-floor-plan .fp-bld { break-inside: avoid; page-break-inside: avoid; }
+  body.print-floor-plan .floor-plan-print {
+    position: static !important; left: auto !important; top: auto !important;
+    width: 100%; height: auto; overflow: visible !important;
+  }
+
+  /* 발급 서류: 숨긴 앱·모달 뼈대가 인쇄 높이에 남아 빈 페이지가 붙지 않게 함 */
+  html:has(body.iss-printing) { height: auto !important; margin: 0 !important; background: #fff !important; }
+  body.iss-printing,
+  body.iss-printing #root,
+  body.iss-printing .app,
+  body.iss-printing .dim,
+  body.iss-printing .modal {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    width: 100% !important;
+    max-width: none !important;
+    display: block !important;
+  }
+  body.iss-printing *:not(:has(.iss-print-surface), .iss-print-surface, .iss-print-surface *) {
+    display: none !important;
+  }
+  body.iss-printing .iss-print-surface,
+  body.iss-printing .iss-print-surface * {
+    visibility: visible !important;
+  }
+  body.iss-printing .iss-print-surface {
+    position: static !important;
+    left: auto !important;
+    top: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    color: #000;
+  }
 }
 /* 숙박확인서 (화면 미리보기) */
 .modal.stay-confirm {
@@ -2475,6 +2520,26 @@ label.ck input[type="checkbox"] {
   overflow: hidden;
   opacity: 0;
   pointer-events: none;
+}
+body.iss-exporting .iss-export-src {
+  position: fixed !important;
+  left: 0 !important;
+  top: 0 !important;
+  width: 210mm !important;
+  max-width: 210mm !important;
+  height: auto !important;
+  overflow: visible !important;
+  opacity: 1 !important;
+  pointer-events: none !important;
+  z-index: 99999 !important;
+  background: #fff !important;
+  color: #000 !important;
+  padding: 8mm 12mm !important;
+  box-sizing: border-box !important;
+}
+body.iss-exporting .iss-export-src.iss-export-src-wide {
+  width: 297mm !important;
+  max-width: 297mm !important;
 }
 .iss-pager {
   display: flex;

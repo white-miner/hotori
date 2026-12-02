@@ -1,10 +1,12 @@
-import { FileDown, Printer, X } from "lucide-react";
+import { useRef } from "react";
+import { X } from "lucide-react";
 import { type HotelSettings, dayLabel } from "../shared/ledger";
 import {
   FLOOR_PLAN_COPY,
   buildFloorPlanSections,
   floorPlanRoomCount,
 } from "../shared/floorPlanPrint";
+import IssuanceExportButtons from "./IssuanceExportButtons";
 
 interface Props {
   hotelName: string;
@@ -13,29 +15,12 @@ interface Props {
   onClose: () => void;
 }
 
-function runPrint(title: string) {
-  const prevTitle = document.title;
-  document.title = title;
-  document.body.classList.add("print-floor-plan");
-  let cleaned = false;
-  const done = () => {
-    if (cleaned) return;
-    cleaned = true;
-    document.body.classList.remove("print-floor-plan");
-    document.title = prevTitle;
-    window.removeEventListener("afterprint", done);
-  };
-  window.addEventListener("afterprint", done);
-  window.print();
-  window.setTimeout(done, 1500);
-}
-
 export default function FloorPlanPrint({ hotelName, s, today, onClose }: Props) {
   const sections = buildFloorPlanSections(s);
   const total = floorPlanRoomCount(sections);
   const trade = hotelName.trim() || "호텔";
   const fileTitle = `${trade}_${FLOOR_PLAN_COPY.title}_${today.replace(/-/g, "")}`;
-  const printDoc = () => runPrint(fileTitle);
+  const printRef = useRef<HTMLDivElement>(null);
 
   return (
     <div className="dim floor-plan-dim" role="presentation">
@@ -53,7 +38,7 @@ export default function FloorPlanPrint({ hotelName, s, today, onClose }: Props) 
         </div>
 
         {sections.length ? (
-          <div className="floor-plan-print">
+          <div className="floor-plan-print iss-print-surface" ref={printRef}>
             <header className="fp-head">
               <div className="fp-hotel">{trade}</div>
               <h1 className="fp-title">{FLOOR_PLAN_COPY.title}</h1>
@@ -91,25 +76,14 @@ export default function FloorPlanPrint({ hotelName, s, today, onClose }: Props) 
         <div className="mf noprint">
           <p className="fine">{FLOOR_PLAN_COPY.pdfHint}</p>
           <div className="keys acts">
-            <button
-              type="button"
-              className="btn line sm"
+            <IssuanceExportButtons
+              fileTitle={fileTitle}
+              bodyClass="print-floor-plan"
+              sourceRef={printRef}
               disabled={!sections.length}
-              onClick={printDoc}
-              aria-label={`${FLOOR_PLAN_COPY.title} ${FLOOR_PLAN_COPY.print}`}
-            >
-              <Printer size={14} /> {FLOOR_PLAN_COPY.print}
-            </button>
-            <button
-              type="button"
-              className="btn line sm"
-              disabled={!sections.length}
-              onClick={printDoc}
-              title={FLOOR_PLAN_COPY.pdfHint}
-              aria-label={`${FLOOR_PLAN_COPY.title} ${FLOOR_PLAN_COPY.pdf}`}
-            >
-              <FileDown size={14} /> {FLOOR_PLAN_COPY.pdf}
-            </button>
+              wide
+              documentTitle={FLOOR_PLAN_COPY.title}
+            />
           </div>
           <button type="button" className="btn" onClick={onClose}>
             {FLOOR_PLAN_COPY.close}

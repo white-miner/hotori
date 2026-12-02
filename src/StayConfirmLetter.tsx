@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { FileDown, Printer, X } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { X } from "lucide-react";
 import {
   type Booking,
   type HotelSettings,
@@ -24,6 +24,7 @@ import {
   issuanceNightCells,
   unitRateFromCells,
 } from "../shared/issuanceNightDetail";
+import IssuanceExportButtons from "./IssuanceExportButtons";
 import IssuancePager, { ISS_PAGER_EN, ISS_PAGER_KO } from "./IssuancePager";
 import { lookups } from "./ui";
 
@@ -45,26 +46,10 @@ function issueStamp(lang: StayConfirmLang, today: string): string {
   return `${dayLabel(today)} ${clock}`;
 }
 
-function runPrint(title: string) {
-  const prevTitle = document.title;
-  document.title = title;
-  document.body.classList.add("print-stay-confirm");
-  let cleaned = false;
-  const done = () => {
-    if (cleaned) return;
-    cleaned = true;
-    document.body.classList.remove("print-stay-confirm");
-    document.title = prevTitle;
-    window.removeEventListener("afterprint", done);
-  };
-  window.addEventListener("afterprint", done);
-  window.print();
-  window.setTimeout(done, 1500);
-}
-
 export default function StayConfirmLetter({ booking: b, hotelName, s, today, group, onClose }: Props) {
   const [lang, setLang] = useState<StayConfirmLang>("ko");
   const [page, setPage] = useState(0);
+  const printRef = useRef<HTMLDivElement>(null);
   const t = stayConfirmStrings(lang);
   const L = lookups(s);
   const biz = s.hotelBiz;
@@ -112,7 +97,6 @@ export default function StayConfirmLetter({ booking: b, hotelName, s, today, gro
   const longDoc = nightCells.length > 3;
   const pageCount = longDoc ? 2 : 1;
 
-  const printDoc = () => runPrint(fileTitle);
 
   const head = (
     <header className="sc-head">
@@ -266,7 +250,7 @@ export default function StayConfirmLetter({ booking: b, hotelName, s, today, gro
           )}
         </div>
 
-        <div className={`stay-confirm-print iss-print-src${lang === "en" ? " en" : ""}`} aria-hidden>
+        <div className={`stay-confirm-print iss-print-src iss-print-surface${lang === "en" ? " en" : ""}`} aria-hidden ref={printRef}>
           {head}
           {bodyDl}
           {nightBlock}
@@ -282,18 +266,13 @@ export default function StayConfirmLetter({ booking: b, hotelName, s, today, gro
           />
           <p className="fine">{hasBiz ? t.tipFilled : t.tipEmpty}</p>
           <div className="keys acts">
-            <button type="button" className="btn line sm" onClick={printDoc} aria-label={`${t.title} ${t.print}`}>
-              <Printer size={14} /> {t.print}
-            </button>
-            <button
-              type="button"
-              className="btn line sm"
-              onClick={printDoc}
-              title={t.pdfHint}
-              aria-label={`${t.title} ${t.pdf}`}
-            >
-              <FileDown size={14} /> {t.pdf}
-            </button>
+            <IssuanceExportButtons
+              fileTitle={fileTitle}
+              bodyClass="print-stay-confirm"
+              sourceRef={printRef}
+              lang={lang}
+              documentTitle={t.title}
+            />
           </div>
           <button type="button" className="btn" onClick={onClose}>
             {t.close}

@@ -1,8 +1,8 @@
 /**
  * 손해내역서 미리보기·발급·인쇄 (P1.2b) — stay-bound · ≠ 청구서
  */
-import { useMemo, useState } from "react";
-import { FileDown, Plus, Printer, Trash2, X } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { Plus, Trash2, X } from "lucide-react";
 import {
   type DamageDoc,
   type DamageDraft,
@@ -30,6 +30,7 @@ import {
   type PrintLang,
 } from "../shared/ledger";
 import { askConfirm } from "./ConfirmDialog";
+import IssuanceExportButtons from "./IssuanceExportButtons";
 
 interface Props {
   hotelName: string;
@@ -44,23 +45,6 @@ interface Props {
   onDelete?: (doc: DamageDoc) => Promise<void>;
   onClose: () => void;
   notify: (m: string) => void;
-}
-
-function runPrint(title: string) {
-  const prevTitle = document.title;
-  document.title = title;
-  document.body.classList.add("print-damage");
-  let cleaned = false;
-  const done = () => {
-    if (cleaned) return;
-    cleaned = true;
-    document.body.classList.remove("print-damage");
-    document.title = prevTitle;
-    window.removeEventListener("afterprint", done);
-  };
-  window.addEventListener("afterprint", done);
-  window.print();
-  window.setTimeout(done, 1500);
 }
 
 function draftFromDoc(doc: DamageDoc): DamageDraft {
@@ -91,6 +75,7 @@ export default function DamageLetter({
   const biz = s.hotelBiz;
   const trade = hotelBizDisplayName(biz, hotelName);
   const [lang, setLang] = useState<PrintLang>("ko");
+  const printRef = useRef<HTMLDivElement>(null);
   const t = damagePrintStrings(lang);
 
   const initial = useMemo((): DamageDraft => {
@@ -322,7 +307,7 @@ export default function DamageLetter({
           </div>
         ) : null}
 
-        <div className={`damage-print${lang === "en" ? " en" : ""}`}>
+        <div className={`damage-print iss-print-surface${lang === "en" ? " en" : ""}`} ref={printRef}>
           <header className="sc-head">
             <div className="sc-hotel">
               <div className="sc-trade">{trade}</div>
@@ -425,12 +410,13 @@ export default function DamageLetter({
                 {DAMAGE_COPY.issue}
               </button>
             ) : null}
-            <button type="button" className="btn line sm" onClick={() => runPrint(fileTitle)}>
-              <Printer size={14} /> {t.print}
-            </button>
-            <button type="button" className="btn line sm" onClick={() => runPrint(fileTitle)} title={t.pdfHint}>
-              <FileDown size={14} /> {t.pdf}
-            </button>
+            <IssuanceExportButtons
+              fileTitle={fileTitle}
+              bodyClass="print-damage"
+              sourceRef={printRef}
+              lang={lang}
+              documentTitle={t.title}
+            />
             {locked && onDelete ? (
               <button type="button" className="btn line sm danger" onClick={() => void remove()}>
                 <Trash2 size={14} /> {DAMAGE_COPY.delete}
