@@ -3,8 +3,8 @@
  * FO형 타입×실수×캘린더 날짜 요금 편집 · 페이지 슬라이드
  * 「중간 청구」워터마크 없음
  */
-import { Fragment, useEffect, useMemo, useState } from "react";
-import { FileDown, Printer, X } from "lucide-react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { X } from "lucide-react";
 import {
   type InvoiceDoc,
   type InvoiceRoomLine,
@@ -43,6 +43,7 @@ import {
 import { type GroupInfo, emptyGroupInfo } from "../shared/settle";
 import { buildQuoteCompare, type QuoteCompare } from "../shared/quoteVariance";
 import { askConfirm } from "./ConfirmDialog";
+import IssuanceExportButtons from "./IssuanceExportButtons";
 import IssuancePager, { ISS_PAGER_EN, ISS_PAGER_KO } from "./IssuancePager";
 import IssuanceStayItemEditor from "./IssuanceStayItemEditor";
 import { lookups } from "./ui";
@@ -69,23 +70,6 @@ interface Props {
   }) => Promise<InvoiceDoc>;
   onClose: () => void;
   notify: (m: string) => void;
-}
-
-function runPrint(title: string) {
-  const prevTitle = document.title;
-  document.title = title;
-  document.body.classList.add("print-invoice");
-  let cleaned = false;
-  const done = () => {
-    if (cleaned) return;
-    cleaned = true;
-    document.body.classList.remove("print-invoice");
-    document.title = prevTitle;
-    window.removeEventListener("afterprint", done);
-  };
-  window.addEventListener("afterprint", done);
-  window.print();
-  window.setTimeout(done, 1500);
 }
 
 export default function InvoiceLetter({
@@ -115,6 +99,7 @@ export default function InvoiceLetter({
   const [err, setErr] = useState<string | null>(null);
   const [lang, setLang] = useState<PrintLang>("ko");
   const [page, setPage] = useState(0);
+  const printRef = useRef<HTMLDivElement>(null);
   /** Staff room-line edits (calendar rates). null = live from bookings. */
   const [roomEdits, setRoomEdits] = useState<InvoiceRoomLine[] | null>(null);
   const t = invoicePrintStrings(lang);
@@ -568,7 +553,7 @@ export default function InvoiceLetter({
         </div>
 
         {/* Print: full document (hidden on screen) — no mid watermark */}
-        <div className={`invoice-print iss-print-src${lang === "en" ? " en" : ""}`} aria-hidden>
+        <div className={`invoice-print iss-print-src iss-print-surface${lang === "en" ? " en" : ""}`} aria-hidden ref={printRef}>
           {headBlock}
           {payerDl}
           {roomTable(liveSnap.rooms, { showTail: true })}
@@ -592,12 +577,13 @@ export default function InvoiceLetter({
                 {INVOICE_COPY.issue}
               </button>
             ) : null}
-            <button type="button" className="btn line sm" onClick={() => runPrint(fileTitle)}>
-              <Printer size={14} /> {t.print}
-            </button>
-            <button type="button" className="btn line sm" onClick={() => runPrint(fileTitle)} title={t.pdfHint}>
-              <FileDown size={14} /> {t.pdf}
-            </button>
+            <IssuanceExportButtons
+              fileTitle={fileTitle}
+              bodyClass="print-invoice"
+              sourceRef={printRef}
+              lang={lang}
+              documentTitle={t.title}
+            />
           </div>
           <button type="button" className="btn" onClick={onClose}>
             {t.close}

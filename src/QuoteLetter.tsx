@@ -3,7 +3,7 @@
  * 발급 시 Path A 미배정(타입홀드) 예약 생성 · 인쇄 기본=타입만 · 「객실번호 표시」옵트인
  */
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { FileDown, Printer, Trash2, X } from "lucide-react";
+import { Trash2, X } from "lucide-react";
 import {
   type QuoteDoc,
   type QuoteDraft,
@@ -40,6 +40,7 @@ import {
 } from "../shared/ledger";
 import { askConfirm } from "./ConfirmDialog";
 import QuoteItemsEditor from "./QuoteItemsEditor";
+import IssuanceExportButtons from "./IssuanceExportButtons";
 
 interface Props {
   hotelName: string;
@@ -56,23 +57,6 @@ interface Props {
   onOpenDrafts?: () => void;
   onClose: () => void;
   notify: (m: string) => void;
-}
-
-function runPrint(title: string) {
-  const prevTitle = document.title;
-  document.title = title;
-  document.body.classList.add("print-quote");
-  let cleaned = false;
-  const done = () => {
-    if (cleaned) return;
-    cleaned = true;
-    document.body.classList.remove("print-quote");
-    document.title = prevTitle;
-    window.removeEventListener("afterprint", done);
-  };
-  window.addEventListener("afterprint", done);
-  window.print();
-  window.setTimeout(done, 1500);
 }
 
 function draftFromDoc(doc: QuoteDoc | null | undefined, today: string, defaultTypeId: string, defaultLabel: string): QuoteDraft {
@@ -152,6 +136,7 @@ export default function QuoteLetter({
   const [err, setErr] = useState<string | null>(null);
   const [lang, setLang] = useState<PrintLang>("ko");
   const [previewOpen, setPreviewOpen] = useState(false);
+  const printRef = useRef<HTMLDivElement>(null);
   const t = quotePrintStrings(lang);
   const locked = issued || doc?.status === "issued";
   const draft = useMemo(() => locked ? draftState : {
@@ -536,7 +521,7 @@ export default function QuoteLetter({
           )}
         </div>
 
-        <div className="quote-print iss-print-src quote-document" aria-hidden>
+        <div className="quote-print iss-print-src quote-document iss-print-surface" aria-hidden ref={printRef}>
           {documentHeader()}
           {documentTable()}
           {documentFooter()}
@@ -567,12 +552,13 @@ export default function QuoteLetter({
               </>
             ) : <button type="button" className="btn line sm" aria-expanded={editingTemplates}
               onClick={() => setEditingTemplates(!editingTemplates)}>이 견적을 템플릿으로 저장</button>}
-            <button type="button" className="btn line sm" onClick={() => runPrint(fileTitle)}>
-              <Printer size={14} /> {t.print}
-            </button>
-            <button type="button" className="btn line sm" onClick={() => runPrint(fileTitle)} title={t.pdfHint}>
-              <FileDown size={14} /> {t.pdf}
-            </button>
+            <IssuanceExportButtons
+              fileTitle={fileTitle}
+              bodyClass="print-quote"
+              sourceRef={printRef}
+              lang={lang}
+              documentTitle={t.title}
+            />
             {doc && onDelete ? (
               <button type="button" className="btn line sm danger" onClick={() => void remove()}>
                 <Trash2 size={14} /> {QUOTE_COPY.delete}
